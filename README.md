@@ -4,7 +4,7 @@
 
 My personal portfolio: a terminal-style, single-page site covering my skills, projects, write-ups, resume and certificates.
 
-**Live site:** https://yugal99.github.io/html-portfolio/
+**Live site:** https://yugallimbu.com
 
 ## What's on it
 
@@ -22,7 +22,7 @@ My personal portfolio: a terminal-style, single-page site covering my skills, pr
 | Site | Plain HTML, CSS and JavaScript in one file. No framework, no build step. |
 | Container | nginx (Alpine) serving the static files |
 | CI/CD | GitHub Actions |
-| Hosting | GitHub Pages |
+| Hosting | GitHub Pages, custom domain with DNS on Cloudflare |
 
 All of the page content lives in one `PROFILE` object near the bottom of `index.html`, so updating the site means editing that object.
 

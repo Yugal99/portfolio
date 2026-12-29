@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How I prepared for CompTIA Security+ // Yugal Limbu</title>
+<meta name="description" content="How I prepared for and passed the CompTIA Security+ exam as a computer science student, and what I would do differently.">
+<style>
+  :root {
+    --bg: #020403; --panel: rgba(3, 12, 6, .88); --line: #0f3d1e;
+    --green: #00ff66; --green-dim: #0aa84a; --text: #b6f5cb; --dim: #4f8f66;
+    --red: #ff3355; --amber: #ffcc33;
+    --mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 15px; line-height: 1.75; }
+  ::selection { background: var(--green); color: #000; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-shadow: 0 0 8px var(--green); }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.18) 2px 3px);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  nav { border-bottom: 1px solid var(--line); font-size: 13px; }
+  nav .wrap { display: flex; justify-content: space-between; align-items: center; height: 48px; }
+  .term { background: var(--panel); border: 1px solid var(--green-dim); box-shadow: 0 0 24px rgba(0,255,102,.12); margin: 32px 0; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: rgba(0,255,102,.06); font-size: 12px; color: var(--dim); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .dot:nth-child(2) { background: var(--amber); } .dot:nth-child(3) { background: var(--green); }
+  article { padding: 26px 28px 34px; }
+  h1 { color: var(--green); font-size: clamp(24px, 4.5vw, 34px); line-height: 1.25; margin: 0 0 8px; text-shadow: 0 0 12px rgba(0,255,102,.45); }
+  .meta { color: var(--dim); font-size: 13px; margin-bottom: 26px; }
+  h2 { color: var(--amber); font-size: 17px; font-weight: 400; margin: 36px 0 10px; }
+  h2::before { content: "## "; color: var(--dim); }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding: 0; list-style: none; }
+  ul li::before { content: "[+] "; color: var(--green); }
+  code { color: var(--green); background: rgba(0,255,102,.07); padding: 1px 5px; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 16px; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--amber); font-weight: 400; }
+  .tablewrap { overflow-x: auto; }
+  .draft { border: 1px dashed var(--amber); color: var(--amber); padding: 10px 14px; margin: 0 0 24px; font-size: 13px; }
+  .todo { color: #000; background: var(--amber); padding: 0 5px; }
+  footer { color: var(--dim); font-size: 12px; text-align: center; padding: 0 0 40px; }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a href="../index.html#writeups">&lt; cd ..</a>
+  <span style="color:var(--dim)">~/writeups/security-plus-prep.md</span>
+</div></nav>
+
+<main class="wrap">
+<div class="term">
+  <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">cat security-plus-prep.md</span></div>
+  <article>
+
+    <h1>How I prepared for CompTIA Security+</h1>
+    <div class="meta">by Yugal Limbu · December 28, 2026 · 4 min read</div>
+
+    <p>I passed the CompTIA Security+ exam in December 2026 with a score of 819, while studying computer science and engineering at UT Arlington. This is how I prepared, what my practice scores looked like, and what I would tell someone starting now.</p>
+
+    <h2>Where I started</h2>
+    <p>I did not start from zero. Before Security+ I had finished the Google Cybersecurity Certificate, an ethical hacking course on Udemy, a Splunk bootcamp and the TryHackMe SOC Level 1 path, and I had worked five months on an IT help desk.</p>
+
+    <h2>My timeline</h2>
+    <ul>
+      <li>I started focused study on December 11 and took the exam on December 23, so about 12 days.</li>
+      <li>That short window only worked because of the background above. The Google Cybersecurity Certificate had already covered much of the same ground.</li>
+      <li>I practiced every day, using Claude to quiz me and explain what I got wrong.</li>
+      <li>I studied about four hours a day, so roughly 50 hours in total.</li>
+      <li>The short window was on purpose. Many people stretch Security+ over months and forget the early topics by exam day. Doing it in 12 days meant every topic was still fresh when I sat down.</li>
+    </ul>
+
+    <h2>What I used</h2>
+    <ul>
+      <li>Jason Dion's Security+ video course, as my main source.</li>
+      <li>Claude, for daily practice questions and for explaining answers I got wrong.</li>
+      <li>My own notes, from two sources: what I wrote down while watching the videos, and notes Claude built for me after I uploaded the official exam objectives.</li>
+      <li>Jason Dion's six practice exams, which I took 14 times in total.</li>
+      <li>No flashcards and no study apps.</li>
+    </ul>
+
+    <h2>How I studied</h2>
+    <p>I went through the exam objectives first, one objective area a day, before moving on to anything else.</p>
+    <p>After the objectives, I moved to practice exams. The exam itself was not where I learned. The review was. For every question I got wrong, I asked Claude why the right answer was right and why mine was wrong, and kept asking until I could explain it myself.</p>
+    <p>I also did it the other way around: I explained to Claude why I thought an answer was correct and why I had picked it, and let it check my reasoning. Having to put the reason into words showed me quickly whether I understood something or had only guessed right.</p>
+    <p>On the last day I did no new material. I went back through the exam objectives and explained each topic to myself, out loud, until I felt confident about all of them.</p>
+    <p>The hands-on part came after the exam. A few days later I built out my home lab and put the material to work: firewall rules, network segmentation, log monitoring and brute force detection. Things I had only read about for the exam finally made sense once I had to build them myself. I wrote that up in <a href="home-soc-lab.html">a separate post</a>.</p>
+
+    <h2>My practice exam scores</h2>
+    <p>I took each practice exam, reviewed every wrong answer, then took it again. Across six exams that came to 14 attempts:</p>
+    <div class="tablewrap"><table>
+      <tr><th>Exam</th><th>1st attempt</th><th>2nd attempt</th><th>3rd attempt</th></tr>
+      <tr><td>1</td><td>65%</td><td>82%</td><td>90%</td></tr>
+      <tr><td>2</td><td>72%</td><td>85%</td><td>97%</td></tr>
+      <tr><td>3</td><td>82%</td><td>84%</td><td>-</td></tr>
+      <tr><td>4</td><td>68%</td><td>91%</td><td>-</td></tr>
+      <tr><td>5</td><td>75%</td><td>81%</td><td>-</td></tr>
+      <tr><td>6</td><td>71%</td><td>92%</td><td>-</td></tr>
+    </table></div>
+    <p>My first attempts averaged about 72%, and my last attempt on each exam averaged about 89%. The honest number is the first one. A retake score is partly memory, so I watched my first-attempt scores on new exams to judge whether I was ready.</p>
+
+    <h2>The hard parts</h2>
+    <ul>
+      <li>Domain 4, Security Operations, was the hardest for me. It is the largest domain on the exam and covers a lot of ground, so I kept missing questions from it on practice exams.</li>
+      <li>What got me past it was a three-day rule. Anything I missed, I reviewed again the next day and the day after. Seeing the same weak spot three days in a row made it stick.</li>
+      <li>The performance-based questions are the hands-on ones, and they are hard to practice from a video. I practiced them every day with Claude and reviewed each one afterwards.</li>
+    </ul>
+
+    <h2>Exam day</h2>
+    <p>I took the exam on December 23 at a test center. It went smoothly and I finished on time. The real exam felt easier than the practice exams, which is how it should feel if the practice was hard enough.</p>
+    <p>I scored 819. The scale runs from 100 to 900 and passing is 750.</p>
+
+    <h2>Advice if you are preparing</h2>
+    <ul>
+      <li>Build something afterwards. A small home lab turns exam terms into things you have actually seen.</li>
+      <li>Do not be too nervous. Security+ is an entry-level certificate. If you are studying computer science or networking, or you have an IT background, you already know a lot of it. You will make mistakes in practice, and you can fix them.</li>
+      <li>Keep the window short if your background allows it. Less time between the first topic and the exam means less to forget.</li>
+      <li>Explain your answers, do not just check them. Tell Claude, a friend or yourself why an answer is right. If you cannot explain it, you do not know it yet.</li>
+      <li>Review a mistake three days in a row before you call it fixed.</li>
+      <li>Do Jason Dion's practice exams. They were harder than the real thing, which is what you want.</li>
+    </ul>
+
+    <h2>What's next</h2>
+    <p>Next for me are the TryHackMe SAL1 and Microsoft SC-200 certifications, and more time in the lab.</p>
+
+    <p>Questions about the exam? Reach me on <a href="https://www.linkedin.com/in/yugal-limbu-74615b204" target="_blank" rel="noopener">LinkedIn</a>.</p>
+
+  </article>
+</div>
+</main>
+
+<footer>[ © Yugal Limbu ] — <a href="../index.html#writeups">back to writeups</a></footer>
+</body>
+</html>

@@ -80,7 +80,7 @@
     <h2>The hardware</h2>
     <div class="tablewrap"><table>
       <tr><th>Machine</th><th>Runs</th><th>Role</th></tr>
-      <tr><td>ThinkPad T480</td><td>Fedora 43, Wazuh 5.0 (all-in-one)</td><td>The SIEM and log receiver</td></tr>
+      <tr><td>ThinkPad T480 (16 GB RAM)</td><td>Fedora 43, Wazuh 5.0 (all-in-one), OpenVAS</td><td>The SIEM and log receiver, and the vulnerability scanner</td></tr>
       <tr><td>Topton 4-port mini PC</td><td>pfSense CE 2.9.2, Suricata</td><td>Firewall, router and network IDS</td></tr>
       <tr><td>TP-Link TL-SG108E switch</td><td>802.1Q VLANs</td><td>Splits the network into segments</td></tr>
       <tr><td>Raspberry Pi 4 (8 GB RAM, 1 TB SSD)</td><td>Raspberry Pi OS, Wazuh agent, Fail2ban</td><td>Monitored host and SSH target; also my way in remotely, over Tailscale with UFW as the firewall</td></tr>
@@ -168,7 +168,8 @@
     <ul>
       <li>Tune the noisy Suricata alerts and add Suricata on the TRUSTED VLAN.</li>
       <li>Make the custom Suricata rule persistent across reboots.</li>
-      <li>Vulnerability scanning with OpenVAS, and re-enabling Wazuh's Vulnerability Detection on a bigger disk.</li>
+      <li>Run my first vulnerability scans with OpenVAS, which is now installed on the ThinkPad, and re-enable Wazuh's Vulnerability Detection on a bigger disk.</li>
+      <li>Add Velociraptor for endpoint forensics.</li>
       <li>Web application testing with DVWA, and packet-level analysis with Wireshark and Burp Suite.</li>
     </ul>
 

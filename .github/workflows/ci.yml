@@ -1,0 +1,70 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Docker image and test it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t portfolio:${{ github.sha }} .
+
+      - name: Start container
+        run: docker run -d --name site -p 8080:80 portfolio:${{ github.sha }}
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 15); do
+            curl -fs http://localhost:8080/ >/dev/null && break
+            sleep 1
+          done
+          echo "Home page loads and contains the profile data"
+          curl -fs http://localhost:8080/ | grep -q "const PROFILE"
+          echo "Resume is served as a PDF"
+          curl -fsI http://localhost:8080/Yugal_Limbu_Resume.pdf | grep -qi "content-type: application/pdf"
+          echo "Photo is served as an image"
+          curl -fsI http://localhost:8080/Yugal_photo.jpg | grep -qi "content-type: image/jpeg"
+          echo "Draft write-ups are not published"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/writeups/home-soc-lab.html)" = "404"
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs site
+
+      # Deploy exactly the files that were tested inside the image.
+      - name: Extract site from image
+        run: docker cp site:/usr/share/nginx/html ./_site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

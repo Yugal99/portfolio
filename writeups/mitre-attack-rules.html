@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping 31 detection rules to MITRE ATT&amp;CK // Yugal Limbu</title>
+<meta name="description" content="How every built-in detection rule in CyberShield SOC, our senior design SIEM, ties back to a MITRE ATT&amp;CK technique, and what the mapping showed about our coverage.">
+<style>
+  :root {
+    --bg: #020403; --panel: rgba(3, 12, 6, .88); --line: #0f3d1e;
+    --green: #00ff66; --green-dim: #0aa84a; --text: #b6f5cb; --dim: #4f8f66;
+    --red: #ff3355; --amber: #ffcc33;
+    --mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 15px; line-height: 1.75; }
+  ::selection { background: var(--green); color: #000; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-shadow: 0 0 8px var(--green); }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.18) 2px 3px);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  nav { border-bottom: 1px solid var(--line); font-size: 13px; }
+  nav .wrap { display: flex; justify-content: space-between; align-items: center; height: 48px; }
+  .term { background: var(--panel); border: 1px solid var(--green-dim); box-shadow: 0 0 24px rgba(0,255,102,.12); margin: 32px 0; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: rgba(0,255,102,.06); font-size: 12px; color: var(--dim); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .dot:nth-child(2) { background: var(--amber); } .dot:nth-child(3) { background: var(--green); }
+  article { padding: 26px 28px 34px; }
+  h1 { color: var(--green); font-size: clamp(24px, 4.5vw, 34px); line-height: 1.25; margin: 0 0 8px; text-shadow: 0 0 12px rgba(0,255,102,.45); }
+  .meta { color: var(--dim); font-size: 13px; margin-bottom: 26px; }
+  h2 { color: var(--amber); font-size: 17px; font-weight: 400; margin: 36px 0 10px; }
+  h2::before { content: "## "; color: var(--dim); }
+  h3 { color: var(--green); font-size: 15px; font-weight: 400; margin: 22px 0 6px; }
+  h3::before { content: "> "; color: var(--dim); }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 14px; padding: 0; list-style: none; }
+  ul li::before { content: "[+] "; color: var(--green); }
+  code { color: var(--green); background: rgba(0,255,102,.07); padding: 1px 5px; }
+  pre { background: #000; border: 1px solid var(--line); padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--text); }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 16px; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { color: var(--amber); font-weight: 400; }
+  td.sev-c { color: var(--red); } td.sev-h { color: var(--amber); } td.sev-l { color: var(--dim); }
+  .tablewrap { overflow-x: auto; }
+  footer { color: var(--dim); font-size: 12px; text-align: center; padding: 0 0 40px; }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a href="../index.html#writeups">&lt; cd ..</a>
+  <span style="color:var(--dim)">~/writeups/mitre-attack-rules.md</span>
+</div></nav>
+
+<main class="wrap">
+<div class="term">
+  <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">cat mitre-attack-rules.md</span></div>
+  <article>
+
+    <h1>Mapping 31 detection rules to MITRE ATT&amp;CK</h1>
+    <div class="meta">by Yugal Limbu · December 28, 2026 · 6 min read</div>
+
+    <p>CyberShield SOC is my team's senior design project: a log monitoring and threat detection platform with a FastAPI backend, a PostgreSQL database and a React dashboard. Five of us build it, and I am the project manager and work on the machine learning side.</p>
+    <p>The platform ships with 31 built-in detection rules. Every one of them carries a MITRE ATT&amp;CK technique ID. This post explains how that works, lists the full mapping, and covers what the mapping taught us about our own coverage. The code is in the <a href="https://github.com/CyberShield-SOC/CyberShield-SOC" target="_blank" rel="noopener">CyberShield-SOC repository</a>.</p>
+
+    <h2>Why map rules to ATT&amp;CK</h2>
+    <p>An alert that says "rule 14 fired" tells an analyst nothing. An alert that says "T1110.003, Password Spraying" tells them what the attacker is probably doing and what tends to come next. ATT&amp;CK gives rules a shared vocabulary.</p>
+    <p>It also turns a list of rules into a map. Once each rule has a technique, you can sort them by attacker goal and see where you are strong and where you are blind.</p>
+
+    <h2>How a rule carries its technique</h2>
+    <p>Every rule is a Python class that extends one base class. The technique is a required part of a rule's identity, next to its name and severity:</p>
+<pre><code>class BruteForceLoginRule(BaseRule):
+    name = "brute_force_login"
+    severity = "HIGH"
+    mitre_technique = "T1110.001"   # Password Guessing
+    entity_type = "source_ip"       # what the rule counts on
+    confidence = 80                 # 0-100, how sure the rule is</code></pre>
+    <p>When a rule fires, the alert keeps the technique ID, so it follows the alert into the dashboard, the incident and the report. Each alert carries four things: a severity, a confidence score, an ATT&amp;CK technique, and the entity it is about (a source IP, an account or a host).</p>
+    <p>Severity and confidence are kept apart on purpose. Severity answers "how bad is this if it is real?" Confidence answers "how sure is the rule?" An off-hours login is low on both. Log tampering is critical and high confidence.</p>
+
+    <h2>The full mapping</h2>
+    <p>Grouped by what the attacker is trying to achieve. The tactic grouping is mine; the technique IDs come straight from the code.</p>
+
+    <h3>Credential access</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>brute_force_login</td><td>Repeated failed logins from one source IP</td><td>T1110.001</td><td class="sev-h">High</td></tr>
+      <tr><td>password_spraying</td><td>One account failing from many source IPs</td><td>T1110.003</td><td class="sev-h">High</td></tr>
+      <tr><td>credential_stuffing_success</td><td>A burst of failures followed by a success from the same IP</td><td>T1110</td><td class="sev-h">High</td></tr>
+    </table></div>
+
+    <h3>Discovery</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>invalid_user_enumeration</td><td>One source IP trying several usernames</td><td>T1087</td><td>Medium</td></tr>
+      <tr><td>port_scan</td><td>A burst of port-scan events from one source IP</td><td>T1046</td><td>Medium</td></tr>
+      <tr><td>host_sweep</td><td>One source IP probing the same port across many hosts</td><td>T1046</td><td>Medium</td></tr>
+      <tr><td>behavioral_anomaly_threat_log</td><td>A source IP's hourly traffic scored as unusual by a model</td><td>T1046</td><td class="sev-l">Low</td></tr>
+    </table></div>
+
+    <h3>Valid accounts</h3>
+    <p>T1078 sits under several tactics at once (initial access, persistence, privilege escalation and defense evasion), so it gets its own group.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>direct_root_login</td><td>A successful direct login to a superuser account</td><td>T1078.003</td><td class="sev-h">High</td></tr>
+      <tr><td>service_account_interactive</td><td>A service account used for an interactive login</td><td>T1078</td><td class="sev-h">High</td></tr>
+      <tr><td>impossible_travel</td><td>Two logins too far apart for the time between them</td><td>T1078</td><td class="sev-h">High</td></tr>
+      <tr><td>multi_ip_successful_login</td><td>One account logging in from several IPs in a short window</td><td>T1078</td><td>Medium</td></tr>
+      <tr><td>sudo_after_login</td><td>A login quickly followed by successful sudo</td><td>T1078</td><td>Medium</td></tr>
+      <tr><td>login_to_nonexistent_account</td><td>A failed login against a decommissioned account</td><td>T1078</td><td>Medium</td></tr>
+      <tr><td>dormant_account_activity</td><td>An account logging in after a long idle period</td><td>T1078</td><td>Medium</td></tr>
+      <tr><td>first_seen_geo_asn</td><td>A login from a country or network the account never used</td><td>T1078</td><td>Medium</td></tr>
+      <tr><td>off_hours_login</td><td>A login outside business hours</td><td>T1078</td><td class="sev-l">Low</td></tr>
+      <tr><td>behavioral_anomaly_login</td><td>A login's time and location scored as unusual by a model</td><td>T1078</td><td class="sev-l">Low</td></tr>
+    </table></div>
+
+    <h3>Privilege escalation</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>sudo_failure</td><td>Repeated failed sudo attempts</td><td>T1548</td><td>Medium</td></tr>
+    </table></div>
+
+    <h3>Persistence</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>new_account_created</td><td>A new OS account was created</td><td>T1136</td><td class="sev-h">High</td></tr>
+      <tr><td>privileged_group_modified</td><td>An account was added to sudo, wheel, admin, root or docker</td><td>T1098</td><td class="sev-h">High</td></tr>
+      <tr><td>ssh_key_added</td><td>An authorized_keys file was changed</td><td>T1098.004</td><td class="sev-h">High</td></tr>
+      <tr><td>cron_persistence</td><td>A crontab or systemd timer was created or changed</td><td>T1053.003</td><td>Medium</td></tr>
+    </table></div>
+
+    <h3>Defense evasion</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>log_tampering</td><td>Logs deleted or truncated, or a logging service stopped</td><td>T1070</td><td class="sev-c">Critical</td></tr>
+      <tr><td>security_control_disabled</td><td>A firewall or security agent was stopped</td><td>T1562</td><td class="sev-h">High</td></tr>
+      <tr><td>host_log_silence</td><td>A host that reports regularly stopped sending logs</td><td>T1562.006</td><td class="sev-h">High</td></tr>
+    </table></div>
+
+    <h3>Lateral movement</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>lateral_movement_chain</td><td>One account logging in to several hosts in quick succession</td><td>T1021.004</td><td class="sev-h">High</td></tr>
+    </table></div>
+
+    <h3>Command and control</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>outbound_beaconing</td><td>Regular, evenly spaced connections to one external destination</td><td>T1071</td><td class="sev-h">High</td></tr>
+      <tr><td>dns_tunneling</td><td>Many long, random-looking DNS queries under one domain</td><td>T1071.004</td><td class="sev-h">High</td></tr>
+      <tr><td>threat_intel_match</td><td>Traffic or DNS matching an imported threat feed</td><td>T1071</td><td class="sev-h">High</td></tr>
+    </table></div>
+
+    <h3>Exfiltration</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>Detects</th><th>Technique</th><th>Severity</th></tr>
+      <tr><td>egress_volume_anomaly</td><td>A host sending far more data out than its own baseline</td><td>T1041</td><td class="sev-h">High</td></tr>
+      <tr><td>behavioral_anomaly_egress</td><td>A host's hourly outbound pattern scored as unusual by a model</td><td>T1041</td><td class="sev-l">Low</td></tr>
+    </table></div>
+
+    <h2>What the mapping showed</h2>
+    <ul>
+      <li><b>We lean hard on logins.</b> 10 of the 31 rules map to Valid Accounts and 3 more to Brute Force. That fits the project, which started with authentication logs, but it means account abuse is where we see best.</li>
+      <li><b>Some tactics have one rule.</b> Privilege escalation and lateral movement each rest on a single rule. If that rule misses, nothing else catches it.</li>
+      <li><b>Some tactics have none.</b> Nothing maps to execution, collection or impact. Malware running on a host or ransomware encrypting files would not trigger a built-in rule today.</li>
+      <li><b>One technique ID hides a lot.</b> Ten rules share T1078, yet a root login and an off-hours login are very different events. The technique is a label, and the rule name still carries the detail.</li>
+    </ul>
+
+    <h2>A mapped rule is not a working rule</h2>
+    <p>Each rule needs a specific kind of log. The persistence rules need syslog. <code>ssh_key_added</code> needs auditd, because sshd never logs writes to <code>authorized_keys</code>. The geography rules need location data. <code>threat_intel_match</code> matches nothing until a feed is imported.</p>
+    <p>A rule whose log source is missing does not raise an error. It just never fires. So a coverage map built from technique IDs alone would overstate what a deployment can see. Uploading a web server log and getting no persistence alerts does not mean the hosts are clean.</p>
+    <p>Several rules also need history. Dormant accounts, impossible travel and first-seen locations compare against what an account did before, so they stay quiet the first time they see someone.</p>
+
+    <h2>Where machine learning fits</h2>
+    <p>Three of the 31 are machine learning pilots built on scikit-learn's Isolation Forest. They are trained on normal behavior and score how unusual a login, a host's outbound traffic, or a source IP's traffic looks.</p>
+    <p>They are deliberately the lowest severity and lowest confidence rules in the set, and the login and egress pilots start in shadow mode: every event is scored and stored, but no alert is raised until an admin has reviewed the scores and switched it on. A model that flags "unusual" is not the same as a rule that flags "malicious", and we did not want it flooding analysts on day one.</p>
+    <p>When one does alert, the evidence shows the score, the threshold and which features were furthest from normal, so an analyst can see why.</p>
+
+    <h2>What I learned</h2>
+    <ul>
+      <li>Mapping rules to ATT&amp;CK is most useful for what it shows you are missing.</li>
+      <li>Severity and confidence are different questions and deserve separate numbers.</li>
+      <li>Coverage depends on the logs you actually collect, not on the rules you have written.</li>
+      <li>Anomaly models work best as advisors next to rules, with a human reviewing them first.</li>
+    </ul>
+
+    <h2>What's next</h2>
+    <ul>
+      <li>Add rules for the tactics with thin or no coverage.</li>
+      <li>Use sub-techniques where a rule is specific enough, so fewer rules share a broad ID.</li>
+      <li>Show the coverage map in the dashboard, including which rules cannot fire with the current log sources.</li>
+    </ul>
+
+    <p>The rule code, tests and full catalog are in the <a href="https://github.com/CyberShield-SOC/CyberShield-SOC" target="_blank" rel="noopener">CyberShield-SOC repository</a>. Questions or suggestions? Reach me on <a href="https://www.linkedin.com/in/yugal-limbu-74615b204" target="_blank" rel="noopener">LinkedIn</a>.</p>
+
+  </article>
+</div>
+</main>
+
+<footer>[ © Yugal Limbu ] — <a href="../index.html#writeups">back to writeups</a></footer>
+</body>
+</html>

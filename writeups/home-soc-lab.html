@@ -148,6 +148,7 @@
     <p>These targets are practice only. They are not monitored by Wazuh, and I only attack machines I own.</p>
 
     <h2>Problems I solved</h2>
+    <p>My favorite "bug" turned out not to be one. VLAN 10 would not hand out DHCP addresses, and I was sure it was a software problem. The real cause was physical: I had plugged the pfSense cable into switch port 2, not the trunk port. Now I check the cable first.</p>
     <div class="tablewrap"><table>
       <tr><th>Problem</th><th>Cause</th><th>Fix</th></tr>
       <tr><td>No DHCP on VLAN 10</td><td>The pfSense cable was in switch port 2, not the trunk port</td><td>Moved it to port 1</td></tr>
@@ -157,6 +158,7 @@
     </table></div>
 
     <h2>What I learned</h2>
+    <p>My biggest takeaway is about how I learn: I understand far more by doing than by reading. Setting up the firewall, running the endpoints and reading the SIEM logs side by side taught me how these tools fit together, and that has made me better at security than studying each one on its own ever did.</p>
     <ul>
       <li>How a log travels from a device to a SIEM alert, and how many places it can get lost on the way.</li>
       <li>Default rule sets miss things. Writing one detection rule taught me more than reading a hundred.</li>

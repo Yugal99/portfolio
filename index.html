@@ -293,7 +293,7 @@ const PROFILE = {
   // Leave empty ([]) to auto-load your latest public GitHub repos instead.
   projects: [
     { name: "CyberShield-SOC", description: "Senior design capstone (project manager and ML, 5-person team). SOC platform with JWT access, HTTPS, 30 built-in detection rules mapped to MITRE ATT&CK, and ML anomaly detection.", tags: ["FastAPI", "React", "PostgreSQL", "MITRE ATT&CK"], link: "https://github.com/CyberShield-SOC/CyberShield-SOC" },
-    { name: "home-security-lab", description: "Lab spread across a Raspberry Pi 4, a ThinkPad T480 and Windows-hosted virtual machines. Monitoring, scanning and forensics with Wazuh, OpenVAS and Velociraptor. Access hardened with UFW and Tailscale.", tags: ["Wazuh", "OpenVAS", "Velociraptor", "Tailscale"], link: "#" },
+    { name: "home-security-lab", description: "Segmented lab across a Raspberry Pi 4, a ThinkPad T480, a pfSense firewall and virtual machines. I attack my own hosts, detect it with Wazuh and Suricata, and write up each incident.", tags: ["Wazuh", "Suricata", "pfSense", "VLANs"], link: "https://github.com/Yugal99/homelab-soc" },
     { name: "Achilles", description: "Web app security scanner built at HackUTA 2026. 8 tools, sub-2-minute scans, plain-English fixes and ownership checks. Deployed on Vultr with a CI pipeline.", tags: ["FastAPI", "Next.js", "Docker", "GitHub Actions"], link: "https://github.com/Yugal99/Achilles" },
     { name: "portscan", description: "Python command-line port scanner. TCP, SYN and UDP scans, Scapy discovery, banner grabbing, JSON/CSV output. 260+ tests and strict mypy.", tags: ["Python", "Scapy", "mypy"], link: "https://github.com/Yugal99/portscan" }
   ],
@@ -301,7 +301,7 @@ const PROFILE = {
   // Blog posts. When a post is published: set its date, set link to the post's URL
   // (your own page, Medium, etc.) and remove "draft: true".
   writeups: [
-    { title: "Building a home SOC lab with a Raspberry Pi, a ThinkPad and VMs", summary: "Running Wazuh, OpenVAS and Velociraptor across a Pi 4, a T480 and virtual machines, and locking down access with UFW and Tailscale.", tags: ["Wazuh", "Home Lab", "Blue Team"], date: "", link: "#", draft: true },
+    { title: "Building a home SOC lab with pfSense, Suricata and Wazuh", summary: "A segmented home lab on a ThinkPad, a Raspberry Pi and VMs: VLANs, a custom Suricata rule, and three incidents I detected and investigated.", tags: ["Wazuh", "Suricata", "pfSense", "Blue Team"], date: "2026-12-28", link: "writeups/home-soc-lab.html" },
     { title: "Mapping 30 detection rules to MITRE ATT&CK", summary: "How the CyberShield SOC rule engine works and how each rule ties back to an ATT&CK technique.", tags: ["Detection", "MITRE ATT&CK", "SOC"], date: "", link: "#", draft: true },
     { title: "Writing a port scanner in Python with Scapy", summary: "TCP, SYN and UDP scanning from scratch, banner grabbing, and the safety limits built into portscan.", tags: ["Python", "Scapy", "Networking"], date: "", link: "#", draft: true },
     { title: "How I prepared for CompTIA Security+", summary: "Study plan, resources and the topics that mattered most on the exam.", tags: ["Security+", "Certification"], date: "", link: "#", draft: true }
@@ -394,7 +394,7 @@ if (P.projects.length) {
 }
 
 $("writeups-list").innerHTML = P.writeups.map(w => `
-  <a class="post${w.draft ? " draft" : ""}"${w.draft ? "" : ext(w.link)}>
+  <a class="post${w.draft ? " draft" : ""}"${w.draft ? "" : ` href="${esc(w.link)}"`}>
     <div class="top">
       <span class="perm">-rw-r--r--</span>
       <span class="date">${w.draft ? "[ draft ]" : esc(w.date)}</span>

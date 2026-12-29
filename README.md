@@ -42,7 +42,7 @@ Then open http://localhost:8080.
 Every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 1. **Build** the Docker image.
-2. **Test** the running container: the home page loads, the resume is served as a PDF, the photo is served as an image, and unpublished drafts return 404.
+2. **Test** the running container: the home page loads, the resume is served as a PDF, the photo is served as an image, the write-up loads, and no page contains unfinished TODO markers.
 3. **Deploy** to GitHub Pages, using the exact files taken out of the tested image.
 
 If a test fails, nothing is deployed and the live site stays as it was. Pull requests run the build and tests only.
@@ -50,7 +50,8 @@ If a test fails, nothing is deployed and the live site stays as it was. Pull req
 ## Files
 
 ```
-index.html               the whole site
+index.html               the main page
+writeups/                blog posts, one HTML page each
 Yugal_photo.jpg          profile photo
 Yugal_Limbu_Resume.pdf   resume served by the download button
 Dockerfile               nginx container for the site

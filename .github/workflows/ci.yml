@@ -39,8 +39,14 @@ jobs:
           curl -fsI http://localhost:8080/Yugal_Limbu_Resume.pdf | grep -qi "content-type: application/pdf"
           echo "Photo is served as an image"
           curl -fsI http://localhost:8080/Yugal_photo.jpg | grep -qi "content-type: image/jpeg"
-          echo "Draft write-ups are not published"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/writeups/home-soc-lab.html)" = "404"
+          echo "Published write-up loads"
+          curl -fs http://localhost:8080/writeups/home-soc-lab.html | grep -q "home SOC lab"
+          echo "No unfinished TODO markers in published pages"
+          docker cp site:/usr/share/nginx/html ./_check
+          if grep -rl --include="*.html" "TODO:" _check; then
+            echo "Found unfinished TODO markers in the files above"
+            exit 1
+          fi
 
       - name: Show container logs on failure
         if: failure()

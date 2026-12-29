@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building a home SOC lab with pfSense, Suricata and Wazuh // Yugal Limbu</title>
+<meta name="description" content="How I built a segmented home security lab with pfSense, VLANs, Suricata and Wazuh, attacked my own machines, and wrote up what the SIEM caught.">
+<style>
+  :root {
+    --bg: #020403; --panel: rgba(3, 12, 6, .88); --line: #0f3d1e;
+    --green: #00ff66; --green-dim: #0aa84a; --text: #b6f5cb; --dim: #4f8f66;
+    --red: #ff3355; --amber: #ffcc33;
+    --mono: "Cascadia Code", "JetBrains Mono", "Fira Code", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 15px; line-height: 1.75; }
+  ::selection { background: var(--green); color: #000; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-shadow: 0 0 8px var(--green); }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.18) 2px 3px);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  nav { border-bottom: 1px solid var(--line); font-size: 13px; }
+  nav .wrap { display: flex; justify-content: space-between; align-items: center; height: 48px; }
+  .term { background: var(--panel); border: 1px solid var(--green-dim); box-shadow: 0 0 24px rgba(0,255,102,.12); margin: 32px 0; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: rgba(0,255,102,.06); font-size: 12px; color: var(--dim); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .dot:nth-child(2) { background: var(--amber); } .dot:nth-child(3) { background: var(--green); }
+  article { padding: 26px 28px 34px; }
+  h1 { color: var(--green); font-size: clamp(24px, 4.5vw, 34px); line-height: 1.25; margin: 0 0 8px; text-shadow: 0 0 12px rgba(0,255,102,.45); }
+  .meta { color: var(--dim); font-size: 13px; margin-bottom: 26px; }
+  h2 { color: var(--amber); font-size: 17px; font-weight: 400; margin: 36px 0 10px; }
+  h2::before { content: "## "; color: var(--dim); }
+  h3 { color: var(--green); font-size: 15px; font-weight: 400; margin: 22px 0 6px; }
+  h3::before { content: "> "; color: var(--dim); }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 14px; padding: 0; list-style: none; }
+  ul li::before { content: "[+] "; color: var(--green); }
+  ol { counter-reset: n; }
+  ol li { counter-increment: n; }
+  ol li::before { content: "[" counter(n) "] "; color: var(--green); }
+  code { color: var(--green); background: rgba(0,255,102,.07); padding: 1px 5px; }
+  pre { background: #000; border: 1px solid var(--line); padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--text); }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 16px; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--amber); font-weight: 400; }
+  figure { margin: 0 0 18px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
+  .tablewrap { overflow-x: auto; }
+  footer { color: var(--dim); font-size: 12px; text-align: center; padding: 0 0 40px; }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a href="../index.html#writeups">&lt; cd ..</a>
+  <span style="color:var(--dim)">~/writeups/home-soc-lab.md</span>
+</div></nav>
+
+<main class="wrap">
+<div class="term">
+  <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:8px">cat home-soc-lab.md</span></div>
+  <article>
+
+    <h1>Building a home SOC lab with pfSense, Suricata and Wazuh</h1>
+    <div class="meta">by Yugal Limbu · December 28, 2026 · 7 min read</div>
+
+    <p>I wanted hands-on practice with the tools a SOC analyst uses every day, without paying for cloud servers. So I built a security monitoring lab at home out of a Raspberry Pi, an old ThinkPad, a small firewall box and virtual machines. In it I attack my own machines, check whether the attack was detected, and write up what happened.</p>
+    <p>This post covers the hardware, the network, how logs reach the SIEM, three incidents I worked through, and what went wrong along the way. The configs, rules and full incident reports are in my <a href="https://github.com/Yugal99/homelab-soc" target="_blank" rel="noopener">homelab-soc repository</a>.</p>
+
+    <figure>
+      <img src="https://raw.githubusercontent.com/Yugal99/homelab-soc/HEAD/network/screenshots/00-lab-setup.jpg" alt="The lab: ThinkPad T480 showing Wazuh, next to the home router, the pfSense mini PC and the managed switch" loading="lazy">
+      <figcaption>The physical side of the lab: the ThinkPad running Wazuh, the pfSense mini PC and the managed switch.</figcaption>
+    </figure>
+
+    <h2>The hardware</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Machine</th><th>Runs</th><th>Role</th></tr>
+      <tr><td>ThinkPad T480</td><td>Fedora 43, Wazuh 5.0 (all-in-one)</td><td>The SIEM and log receiver</td></tr>
+      <tr><td>Topton 4-port mini PC</td><td>pfSense CE 2.9.2, Suricata</td><td>Firewall, router and network IDS</td></tr>
+      <tr><td>TP-Link TL-SG108E switch</td><td>802.1Q VLANs</td><td>Splits the network into segments</td></tr>
+      <tr><td>Raspberry Pi 4 (8 GB RAM, 1 TB SSD)</td><td>Raspberry Pi OS, Wazuh agent, Fail2ban</td><td>Monitored host and SSH target; also my way in remotely, over Tailscale with UFW as the firewall</td></tr>
+      <tr><td>VirtualBox VMs on my Windows PC</td><td>Kali Linux, Ubuntu with Suricata and a Wazuh agent, a Wazuh server VM, Metasploitable2, Windows Server 2016</td><td>Attacker, monitored host, and deliberately vulnerable targets</td></tr>
+    </table></div>
+    <p>The vulnerable targets (Metasploitable2 and the unpatched Windows Server) sit on host-only networks with no route to the monitored hosts or my home LAN.</p>
+
+    <h2>Segmenting the network</h2>
+    <p>The lab sits behind my home router. pfSense splits it into three VLANs, each with its own subnet and firewall rules:</p>
+    <div class="tablewrap"><table>
+      <tr><th>VLAN</th><th>Name</th><th>Access</th></tr>
+      <tr><td>10</td><td>TRUSTED</td><td>Any</td></tr>
+      <tr><td>20</td><td>SERVERS (the ThinkPad with Wazuh)</td><td>DNS to the firewall and internet; private ranges blocked</td></tr>
+      <tr><td>30</td><td>UNTRUSTED</td><td>DNS to the firewall and internet; private ranges blocked</td></tr>
+    </table></div>
+    <p>The rules on the restricted VLANs are read top down: allow DNS to the firewall, block every private address range, pass the rest. That gives a device internet access while keeping it away from everything else at home.</p>
+    <p>To test it, I plugged a laptop into an UNTRUSTED port with Wi-Fi off. It got an address, reached the internet, and could not reach my home router. With Wi-Fi turned back on, the ping to the router succeeded, because the traffic simply went around the firewall. A good reminder that isolation only holds if there is one path.</p>
+
+    <h2>Getting logs into the SIEM</h2>
+    <p>Suricata runs on the SERVERS and UNTRUSTED interfaces with the ETOpen rules, in alert-only mode. Its alerts and the pfSense logs travel to Wazuh like this:</p>
+<pre><code>pfSense syslog (UDP 514) -> rsyslog -> log file -> Wazuh agent -> Wazuh manager and dashboard</code></pre>
+    <p>The rsyslog step is there because Wazuh 5 removed the manager's built-in syslog input, so a local agent reads the file instead. Hosts like the Pi and the Ubuntu VM run their own Wazuh agents and report directly.</p>
+
+    <h2>Incident 1: SSH brute force against the Pi</h2>
+    <p>From the Kali VM I attacked the Pi's SSH service: a few manual failed logins, then Hydra with the rockyou wordlist.</p>
+    <ul>
+      <li><b>Detection:</b> Wazuh raised authentication failure alerts tagged with MITRE ATT&amp;CK techniques, including Password Guessing and Brute Force.</li>
+      <li><b>Response:</b> I installed Fail2ban on the Pi and repeated the attack. The attacking IP was banned and Hydra got "connection refused".</li>
+    </ul>
+    <figure>
+      <img src="https://raw.githubusercontent.com/Yugal99/homelab-soc/HEAD/screenshots/01-brute-force-alerts.png" alt="Wazuh dashboard showing authentication failure alerts from the brute force attack" loading="lazy">
+      <figcaption>Brute force alerts in the Wazuh dashboard.</figcaption>
+    </figure>
+
+    <h2>Incident 2: the port scan Suricata missed</h2>
+    <p>This is the alert I learned the most from. I ran an Nmap SYN scan (<code>nmap -sS</code>) from Kali against the Ubuntu VM, expecting Suricata to flag it. It didn't. The only thing my scans produced was a generic "ICMPv4 unknown code" alert, which is low-value noise.</p>
+    <p>So I wrote my own rule. It fires when one source sends 20 or more TCP SYN packets within 10 seconds:</p>
+<pre><code>alert tcp any any -> $HOME_NET any (msg:"LOCAL Possible TCP SYN port scan"; \
+  flags:S,12; threshold:type both, track by_src, count 20, seconds 10; \
+  classtype:attempted-recon; sid:1000001; rev:1;)</code></pre>
+    <p>The next scan raised "LOCAL Possible TCP SYN port scan" in Wazuh.</p>
+    <figure>
+      <img src="https://raw.githubusercontent.com/Yugal99/homelab-soc/HEAD/screenshots/04-suricata-port-scan-alert.png" alt="Wazuh showing the custom Suricata port scan alert" loading="lazy">
+      <figcaption>The custom rule's alert showing up in Wazuh.</figcaption>
+    </figure>
+    <p>The rule has limits, and I know them: a busy legitimate client can trip it, and a slow scan can stay under the threshold. Detection here is alert-only, with no automated response.</p>
+
+    <h2>Incident 3: the SIEM went quiet</h2>
+    <p>While integrating Suricata, alerts were reaching the Wazuh manager but never appeared on the dashboard. Nothing was attacking me. The monitoring itself had broken. I worked through it step by step:</p>
+    <ol>
+      <li>Confirmed Suricata was logging the alerts in <code>eve.json</code>.</li>
+      <li>Confirmed the Wazuh rule matched with <code>wazuh-logtest</code>, and the alerts reached <code>alerts.json</code>.</li>
+      <li>Found "bulk send failure" errors in the Filebeat log.</li>
+      <li>Found the cause with <code>df</code> and <code>du</code>: the server VM's 25 GB disk was 100% full, with 11 GB held by vulnerability feed downloads.</li>
+    </ol>
+    <p>I cleared the feed data, turned off Vulnerability Detection and restarted the manager. Disk use fell to 57% and the alerts appeared.</p>
+    <p>The lesson: monitor the SIEM's own disk space. A full disk can silently stop alerts from showing, and a silent SIEM looks exactly like a quiet network.</p>
+
+    <h2>Offensive practice</h2>
+    <p>To understand what I am trying to detect, I also practice attacks on the isolated targets:</p>
+    <ul>
+      <li><b>Metasploitable2:</b> root access three ways, through the vsftpd backdoor, an exposed bindshell, and the Samba <code>usermap_script</code> remote code execution.</li>
+      <li><b>Windows Server 2016:</b> confirmed MS17-010 (EternalBlue), crashed the kernel once, then got SYSTEM-level access with <code>ms17_010_psexec</code>.</li>
+    </ul>
+    <p>These targets are practice only. They are not monitored by Wazuh, and I only attack machines I own.</p>
+
+    <h2>Problems I solved</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Problem</th><th>Cause</th><th>Fix</th></tr>
+      <tr><td>No DHCP on VLAN 10</td><td>The pfSense cable was in switch port 2, not the trunk port</td><td>Moved it to port 1</td></tr>
+      <tr><td>A block rule had no effect</td><td>A pass-any rule sat above it</td><td>Reordered the rules</td></tr>
+      <tr><td>No syslog input on the Wazuh manager</td><td>Wazuh 5 removed it</td><td>rsyslog plus a local agent</td></tr>
+      <tr><td>pfSense logs missing from the dashboard</td><td>Unclassified events are dropped by default</td><td>Turned on "Index unclassified events"</td></tr>
+    </table></div>
+
+    <h2>What I learned</h2>
+    <ul>
+      <li>How a log travels from a device to a SIEM alert, and how many places it can get lost on the way.</li>
+      <li>Default rule sets miss things. Writing one detection rule taught me more than reading a hundred.</li>
+      <li>Firewall rule order matters, and isolation has to be tested, not assumed.</li>
+      <li>The monitoring system needs monitoring too.</li>
+    </ul>
+
+    <h2>What's next</h2>
+    <ul>
+      <li>Tune the noisy Suricata alerts and add Suricata on the TRUSTED VLAN.</li>
+      <li>Make the custom Suricata rule persistent across reboots.</li>
+      <li>Vulnerability scanning with OpenVAS, and re-enabling Wazuh's Vulnerability Detection on a bigger disk.</li>
+      <li>Web application testing with DVWA, and packet-level analysis with Wireshark and Burp Suite.</li>
+    </ul>
+
+    <p>Everything here, including the full incident reports, configs and screenshots, is in the <a href="https://github.com/Yugal99/homelab-soc" target="_blank" rel="noopener">homelab-soc repository</a>. Questions or suggestions? Reach me on <a href="https://www.linkedin.com/in/yugal-limbu-74615b204" target="_blank" rel="noopener">LinkedIn</a>.</p>
+
+  </article>
+</div>
+</main>
+
+<footer>[ © Yugal Limbu ] — <a href="../index.html#writeups">back to writeups</a></footer>
+</body>
+</html>

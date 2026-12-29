@@ -243,6 +243,8 @@
       <div id="experience"></div>
       <div class="sub">EDUCATION</div>
       <div id="education"></div>
+      <div class="sub">HONORS &amp; AWARDS</div>
+      <div id="honors"></div>
       <div class="cta" style="margin-top:20px" id="resume-cta"></div>
     </div>
   </div>
@@ -315,6 +317,12 @@ const PROFILE = {
   education: [
     { title: "B.S. Computer Science & Engineering", org: "University of Texas at Arlington", dates: "expected Dec 2027", points: [] },
     { title: "A.S. Computer and Information Sciences", org: "Dallas College", dates: "May 2025", points: [] }
+  ],
+
+  honors: [
+    { title: "Phi Theta Kappa", org: "Phi Theta Kappa Honor Society, Dallas College", dates: "Feb 2025", points: ["Inducted into the international honor society for two-year colleges, recognizing academic excellence, leadership and service."] },
+    { title: "Chancellor's Honors Recognition", org: "Dallas College", dates: "Jan 2024", points: ["Awarded for outstanding academic achievement by the Chancellor of Dallas College."] },
+    { title: "Dean's Scholar", org: "St. Joseph's University New York", dates: "Aug 2023", points: [] }
   ],
 
   certificates: [
@@ -411,6 +419,7 @@ const log = items => items.map(j => `
   </div>`).join("");
 $("experience").innerHTML = log(P.experience);
 $("education").innerHTML = log(P.education);
+$("honors").innerHTML = log(P.honors || []);
 
 $("certs-list").innerHTML = P.certificates.map(c => `
   <a class="card"${ext(c.link)}>

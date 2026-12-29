@@ -1,6 +1,6 @@
 # Yugal Limbu — Security Portfolio
 
-[![CI/CD](https://github.com/Yugal99/html-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Yugal99/html-portfolio/actions/workflows/ci.yml)
+[![CI/CD](https://github.com/Yugal99/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Yugal99/portfolio/actions/workflows/ci.yml)
 
 My personal portfolio: a terminal-style, single-page site covering my skills, projects, write-ups, resume and certificates.
 
